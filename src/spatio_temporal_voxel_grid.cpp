@@ -227,23 +227,25 @@ void SpatioTemporalVoxelGrid::TemporalClearAndGenerateCostmap(
 
         const double frustum_acceleration = GetFrustumAcceleration(
           time_since_marking, frustum_it->accel_factor);
-
-        const double time_until_decay = base_duration_to_decay -
-          frustum_acceleration;
-        if (time_until_decay < 0.) {
-          // expired by acceleration
-          cleared_point = true;
-          if (!this->ClearGridPoint(pt_index)) {
-            std::cout << "Failed to clear point." << std::endl;
-          }
-          break;
-        } else {
-          const double updated_mark = cit_grid.getValue() -
+        
+        if (frustum_acceleration > 0) {
+          const double time_until_decay = base_duration_to_decay -
             frustum_acceleration;
-          if (!this->MarkGridPoint(pt_index, updated_mark)) {
-            std::cout << "Failed to update mark." << std::endl;
+          if (time_until_decay < 0.) {
+            // expired by acceleration
+            cleared_point = true;
+            if (!this->ClearGridPoint(pt_index)) {
+              std::cout << "Failed to clear point." << std::endl;
+            }
+            break;
+          } else {
+            const double updated_mark = cit_grid.getValue() -
+              frustum_acceleration;
+            if (!this->MarkGridPoint(pt_index, updated_mark)) {
+              std::cout << "Failed to update mark." << std::endl;
+            }
+            break;
           }
-          break;
         }
       }
     }
@@ -381,8 +383,13 @@ double SpatioTemporalVoxelGrid::GetFrustumAcceleration(
   const double & time_delta, const double & acceleration_factor)
 /*****************************************************************************/
 {
-  const double acceleration = 1. / 6. * acceleration_factor *
-    (time_delta * time_delta * time_delta);
+  double acceleration = acceleration_factor;
+
+  // Let the voxels stay persistent if acceleration is negative
+  if (acceleration_factor > 0) {
+    acceleration = 1. / 6. * acceleration_factor *
+      (time_delta * time_delta * time_delta);
+  }
   return acceleration;
 }
 
