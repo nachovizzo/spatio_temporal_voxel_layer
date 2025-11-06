@@ -341,6 +341,9 @@ void SpatioTemporalVoxelGrid::operator()(
       auto voxel_pose_world = this->IndexToWorld(coord_grid);
 
       // Don't mark the data outside of the observation frustum
+      obs._frustum->SetPosition(obs._origin);
+      obs._frustum->SetOrientation(obs._orientation);
+      obs._frustum->TransformModel();
       if (!obs._frustum->IsInside(voxel_pose_world)) {
         continue;
       }
